@@ -1,8 +1,8 @@
 """Preconditions the training stack depends on.
 
 These are not placeholder tests. Every one of them has a failure mode that would
-otherwise show up hours into a training run: a CPU-only torch silently training
-100x slower, a float64 default dtype doubling every packet, or an autograd graph
+otherwise show up hours into a training run: a GPU that torch lists but cannot
+allocate on, a float64 default dtype doubling every packet, or an autograd graph
 that does not actually produce gradients.
 """
 
@@ -11,8 +11,15 @@ import pytest
 import torch
 
 
+# Skipped rather than failed without a GPU: evaluation runs on the CPU by default
+# and training falls back to it, so a machine without CUDA is slow, not broken.
+needs_cuda = pytest.mark.skipif(
+    not torch.cuda.is_available(), reason="no CUDA device; PPO updates will run on the CPU"
+)
+
+
+@needs_cuda
 def test_torch_sees_the_gpu():
-    assert torch.cuda.is_available(), "CUDA unavailable; PPO updates would fall back to CPU"
     assert torch.cuda.device_count() >= 1
     torch.zeros(8, device="cuda").sum().item()  # a real allocation, not just a query
 
@@ -39,6 +46,7 @@ def test_gradients_flow_through_a_tanh_mlp():
     assert any(g.abs().sum().item() > 0 for g in grads)
 
 
+@needs_cuda
 def test_cuda_and_cpu_agree_on_a_forward_pass():
     torch.manual_seed(0)
     net = torch.nn.Sequential(torch.nn.Linear(16, 16), torch.nn.Tanh(), torch.nn.Linear(16, 4))

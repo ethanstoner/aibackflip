@@ -87,8 +87,10 @@ class TrainConfig:
 def make_writer(log_dir: Path):
     try:
         from torch.utils.tensorboard import SummaryWriter
-    except ImportError:  # pragma: no cover - tensorboard is in requirements
-        print("tensorboard unavailable; metrics will only be printed", file=sys.stderr)
+    except Exception as exc:  # pragma: no cover - tensorboard is in requirements
+        # Not only ImportError: a protobuf version clash raises its own type, and
+        # losing the graphs is no reason to lose the run.
+        print(f"tensorboard unavailable ({exc}); metrics will only be printed", file=sys.stderr)
         return None
     return SummaryWriter(log_dir=str(log_dir))
 
@@ -194,6 +196,9 @@ def main() -> int:
     total_updates = max(1, config.total_env_steps // steps_per_update)
 
     env_steps = meta.env_steps
+    # A resumed run carries its earlier steps and time; only this session's steps
+    # say how fast it is going.
+    earlier_steps, earlier_seconds = meta.env_steps, meta.wall_seconds
     started = time.perf_counter()
 
     # Resuming carries the *weights* forward, not the score to beat.
@@ -293,6 +298,7 @@ def main() -> int:
 
             variance_explained = explained_variance(buffer.values, returns)
             elapsed = time.perf_counter() - started
+            steps_per_second = (env_steps - earlier_steps) / max(elapsed, 1e-9)
             mean_return = float(np.mean(recent_returns)) if recent_returns else float("nan")
             mean_length = float(np.mean(recent_lengths)) if recent_lengths else float("nan")
 
@@ -310,7 +316,7 @@ def main() -> int:
                 writer.add_scalar("train/learning_rate", stats.learning_rate, env_steps)
                 writer.add_scalar("train/epochs_run", stats.epochs_run, env_steps)
                 writer.add_scalar("train/action_std", float(policy.current_std().mean()), env_steps)
-                writer.add_scalar("perf/env_steps_per_second", env_steps / max(elapsed, 1e-9), env_steps)
+                writer.add_scalar("perf/env_steps_per_second", steps_per_second, env_steps)
                 writer.add_scalar("perf/rollout_seconds", rollout_seconds, env_steps)
                 writer.add_scalar("perf/update_seconds", update_seconds, env_steps)
                 writer.add_scalar(
@@ -333,7 +339,7 @@ def main() -> int:
                     f"clip {stats.clip_fraction:.3f}  "
                     f"ev {variance_explained:+.3f}  "
                     f"ent {stats.entropy:+.2f}  "
-                    f"{env_steps / max(elapsed, 1e-9):7.0f} steps/s  "
+                    f"{steps_per_second:7.0f} steps/s  "
                     f"(sim {rollout_seconds:.2f}s + learn {update_seconds:.2f}s, "
                     f"{stats.epochs_run}ep)"
                     + ("  [kl stop]" if stats.stopped_early else "")
@@ -341,7 +347,7 @@ def main() -> int:
 
             meta.updates = update
             meta.env_steps = env_steps
-            meta.wall_seconds = elapsed
+            meta.wall_seconds = earlier_seconds + elapsed
             if recent_returns and mean_return > best_return:
                 best_return = mean_return
                 meta.best_return = best_return

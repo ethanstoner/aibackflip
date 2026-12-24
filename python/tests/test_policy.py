@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import pickle
+from pathlib import Path
+
 import numpy as np
 import pytest
 import torch
@@ -323,6 +326,22 @@ def test_optimizer_state_survives_a_round_trip(tmp_path, policy: ActorCritic):
     fresh_optimizer = torch.optim.Adam(fresh.parameters(), lr=3e-4)
     fresh_optimizer.load_state_dict(payload["optimizer"])
     assert fresh_optimizer.state_dict()["param_groups"][0]["lr"] == pytest.approx(3e-4)
+
+
+def test_a_checkpoint_cannot_run_code_when_loaded(tmp_path):
+    # A .pt file is a pickle, and an unrestricted load executes whatever it
+    # contains. Checkpoints get passed around, so loading one must not.
+    marker = tmp_path / "ran"
+
+    class Payload:
+        def __reduce__(self):
+            return Path.touch, (marker,)
+
+    path = tmp_path / "hostile.pt"
+    torch.save({"format": 1, "policy": Payload()}, path)
+    with pytest.raises(pickle.UnpicklingError):
+        load_checkpoint(path)
+    assert not marker.exists()
 
 
 def test_the_policy_runs_on_the_gpu(policy: ActorCritic):

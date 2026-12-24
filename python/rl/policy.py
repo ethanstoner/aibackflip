@@ -198,7 +198,12 @@ def load_checkpoint(
     """
     from .normalization import ObservationNormalizer
 
-    payload = torch.load(Path(path), map_location=device, weights_only=False)
+    # Restricted unpickling, so a checkpoint from somewhere else cannot run code.
+    # The normaliser statistics are float64 numpy arrays, which have to be allowed
+    # by name.
+    allowed = [np.ndarray, np.dtype, np.dtypes.Float64DType, np._core.multiarray._reconstruct]
+    with torch.serialization.safe_globals(allowed):
+        payload = torch.load(Path(path), map_location=device, weights_only=True)
     config = PolicyConfig(**payload["policy_config"])
 
     if expect_obs_dim is not None and config.obs_dim != expect_obs_dim:

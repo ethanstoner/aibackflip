@@ -34,7 +34,7 @@ $serverArgs = @("--render", "--quiet", "--port", "$Port", "--envs", "1", "--seed
 if ($EnvConfig -ne "") {
     $path = if (Test-Path $EnvConfig) { $EnvConfig } else { Join-Path $Root $EnvConfig }
     if (-not (Test-Path $path)) { throw "no such environment config: $EnvConfig" }
-    $serverArgs += @("--config", $path)
+    $serverArgs += @("--config", "`"$path`"")
 }
 
 Write-Host "watching $(Split-Path -Leaf $Model)" -ForegroundColor Cyan

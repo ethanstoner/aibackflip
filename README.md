@@ -1,11 +1,11 @@
 # aibackflip
 
 A humanoid that learns to backflip, on a 2D rigid-body physics engine and a PPO trainer both
-written from scratch. No physics library, no animation playback, no scripted trajectory: a
-neural network outputs twelve motor targets at 60 Hz and a hand-written constraint solver does
-the rest.
+written from scratch. It learns by imitating a hand-authored reference clip, but nothing is played
+back: a neural network outputs twelve motor targets at 60 Hz and a hand-written constraint solver
+does the rest.
 
-![C++20](https://img.shields.io/badge/C%2B%2B-20-blue) ![tests](https://img.shields.io/badge/tests-318%20passing-brightgreen) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-blue) [![CI](https://github.com/ethanstoner/aibackflip/actions/workflows/ci.yml/badge.svg)](https://github.com/ethanstoner/aibackflip/actions/workflows/ci.yml) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ![a learned backflip](docs/media/backflip.gif)
 
@@ -17,8 +17,8 @@ the rest.
   Training against shoves lifts completion at 400 N·s from 12% to 44% over 96 episodes.
 - **Physics verified numerically, not by eye**: 1.77 mm worst-case joint drift on a five-link
   chain yanked for 6 s, and energy that only ever decreases (-16% at 60 s, never a gain).
-- **318 tests** (218 C++, 100 Python) and two dependencies (GLFW for the
-  window, PyTorch for autograd).
+- **318 tests** (218 C++, 100 Python) and no physics or RL library: GLFW opens the
+  window, PyTorch does autograd, NumPy handles arrays.
 
 **C++20 · Python · PyTorch · OpenGL 3.3 · CMake · UDP**
 
@@ -209,7 +209,7 @@ ground.
   in this figure at all. A 3D engine was built and trained to stand, then removed: the acrobatics
   did not land in the time available, and a half-finished second engine was worth less than a
   finished first one. That work and why it was cut is in `docs/PROGRESS.md` and the git history.
-- **Tracking is loose on the acrobatic motions (M11, in progress).** It is not the motors: on
+- **Tracking is loose on the acrobatic motions (in progress).** It is not the motors: on
   the backflip ten of the twelve joints reach three to nine times the peak rate their reference
   asks for (the shoulders reach 0.8 and 1.2 times). It is the pose falloff,
   which saturates mid-clip, where `pose_match` reads 1e-4 to 3e-3 and the exponential has about
@@ -239,6 +239,16 @@ than re-downloading it.
 python -m venv --system-site-packages venv
 .\venv\Scripts\python.exe -m pip install -r python\requirements.txt
 .\scripts\build.ps1                 # Release into build\bin\Release
+```
+
+On Linux the simulator, the environment server and both test suites build and run too (checked on
+Ubuntu 24.04 with GCC 13). The helper scripts are PowerShell, so call CMake directly. The packages
+GLFW needs are listed in `.github/workflows/ci.yml`.
+
+```bash
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build
+ctest --test-dir build && python -m pytest
 ```
 
 Watch the trained backflip, or re-render the GIFs:

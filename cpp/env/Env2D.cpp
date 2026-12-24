@@ -463,6 +463,12 @@ void Env2D::writeObservation(Real* out) const {
 }
 
 void Env2D::writeRewardTerms(Real* out) const {
+    if (world_.stats().unstable) {
+        // Every term is computed from body state that is no longer finite. The
+        // episode is over; what matters is that no NaN reaches the trainer.
+        std::fill(out, out + kTermCount, Real(0));
+        return;
+    }
     aibf::writeRewardTerms(world_, figure_, scales_, lastActions_.data(), config_.physicsDt(), out);
     if (targets_.valid) {
         writeImitationTerms(world_, figure_, targets_, config_.imitation.scales, scales_, out);

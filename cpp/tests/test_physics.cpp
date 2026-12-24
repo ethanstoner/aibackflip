@@ -265,6 +265,27 @@ TEST(Contact, restitutionProducesAProportionalBounce) {
     CHECK(apex - radius < idealRebound * Real(1.15));  // and not gaining energy
 }
 
+TEST(Contact, reboundSpeedIsRestitutionTimesImpactSpeedFromAnyHeight) {
+    // Where the body happens to be on the step before impact must not matter. A
+    // speculative contact used to spend the approach speed on closing the last
+    // few millimetres, so the ratio ran anywhere from 0 to e depending on height.
+    for (const Real height : {Real(0.5), Real(1), Real(1.05), Real(2), Real(3)}) {
+        World2D world;
+        addGround(world, Real(0.9), Real(0.5));
+        const Real radius = Real(0.1);
+        const int32_t id = world.addBody(capsule(Vec2(0, height + radius), radius, 0));
+
+        Real impact = 0, rebound = 0;
+        for (int i = 0; i < 240 * 2 && rebound <= Real(0); ++i) {
+            impact = std::max(impact, -world.body(id).velocity.y);
+            world.step(kDt);
+            rebound = world.body(id).velocity.y;
+        }
+        // One step of gravity is gained between the last free step and the solve.
+        CHECK_NEAR(rebound / impact, 0.5, 0.01);
+    }
+}
+
 TEST(Contact, frictionBringsASlidingBodyToRest) {
     World2D world;
     addGround(world, Real(0.8));

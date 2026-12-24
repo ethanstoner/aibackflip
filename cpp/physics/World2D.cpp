@@ -58,6 +58,10 @@ void World2D::clearContactCache() {
     manifolds_.clear();
     for (RevoluteJoint2D& j : joints_) j.resetAccumulators();
     mouse_.accumulated = Vec2(0, 0);
+    // Zero inverse mass does not stop a NaN impulse (0 * NaN is NaN), and a ground
+    // that picked one up would break every episode after this one.
+    worldBody_ = RigidBody2D{};
+    worldBody_.makeStatic();
 }
 
 // ---------------------------------------------------------------- step
@@ -76,6 +80,7 @@ void World2D::step(Real dt) {
     warmStart();
 
     for (int i = 0; i < solver.velocityIterations; ++i) solveVelocities(dt);
+    applySpeculativeRestitution();
 
     integratePositions(dt);
 
@@ -318,6 +323,31 @@ void World2D::solveVelocities(Real dt) {
             cp.normalImpulse = std::max(previous + lambda, Real(0));
             lambda = cp.normalImpulse - previous;
             const Vec2 p = m.normal * lambda;
+            a.applyImpulse(-p, cp.rA);
+            b.applyImpulse(p, cp.rB);
+        }
+    }
+}
+
+// A speculative contact is caught before it touches, and the solve above slows it
+// to arrive exactly at the surface. That spends the approach speed, so by the next
+// step there is nothing left to bounce with. Contacts that would have landed this
+// step (they needed an impulse) therefore get their rebound here instead.
+void World2D::applySpeculativeRestitution() {
+    for (Manifold& m : manifolds_) {
+        RigidBody2D& a = bodyRef(m.bodyA);
+        RigidBody2D& b = bodyRef(m.bodyB);
+        for (int i = 0; i < m.pointCount; ++i) {
+            ContactPoint& cp = m.points[i];
+            if (cp.velocityBias <= Real(0) || cp.separation <= Real(0) ||
+                cp.normalImpulse <= Real(0)) {
+                continue;
+            }
+            const Real vn = dot(b.velocityAtOffset(cp.rB) - a.velocityAtOffset(cp.rA), m.normal);
+            const Real previous = cp.normalImpulse;
+            cp.normalImpulse =
+                std::max(previous - cp.normalMass * (vn - cp.velocityBias), Real(0));
+            const Vec2 p = m.normal * (cp.normalImpulse - previous);
             a.applyImpulse(-p, cp.rA);
             b.applyImpulse(p, cp.rB);
         }

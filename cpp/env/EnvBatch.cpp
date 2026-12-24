@@ -8,8 +8,8 @@ void EnvBatch::initialize(const EnvConfig& config, int count, uint64_t seed) {
     envs_.clear();
     envs_.resize(static_cast<size_t>(count < 1 ? 1 : count));
     for (size_t i = 0; i < envs_.size(); ++i) {
-        // Distinct streams rather than nearby seeds: PCG32 streams are
-        // guaranteed independent, whereas seeds one apart are not.
+        // Seeds spread by the 64-bit golden ratio, which starts each environment
+        // far along the generator's sequence from its neighbours.
         envs_[i].initialize(config, seed + static_cast<uint64_t>(i) * 0x9E3779B97F4A7C15ull);
     }
 

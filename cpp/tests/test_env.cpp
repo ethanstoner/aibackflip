@@ -1,6 +1,7 @@
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
+#include <limits>
 #include <system_error>
 #include <vector>
 
@@ -296,6 +297,26 @@ TEST(RewardTerms, theAliveTermGoesToZeroOnlyOnTermination) {
     env.writeRewardTerms(terms.data());
     // Truncation is not death: only a real termination zeroes the alive bonus.
     CHECK_NEAR(terms[kTermAlive], env.terminated() ? 0.0 : 1.0, 1e-6);
+}
+
+TEST(RewardTerms, aNonFiniteBodyEndsTheEpisodeWithoutPoisoningTheReward) {
+    // The reward goes into a running normaliser that never forgets, so a single
+    // NaN here would turn every later reward of the run into NaN.
+    Env2D env;
+    env.initialize(quickConfig(50), 3);
+    env.figure().link(env.world(), kChest).velocity.x = std::numeric_limits<Real>::quiet_NaN();
+    const std::vector<Real> actions = zeroActions();
+    env.step(actions.data(), Env2D::actionDim());
+
+    CHECK(env.terminated());
+    std::vector<Real> terms(Env2D::rewardTermCount());
+    env.writeRewardTerms(terms.data());
+    for (const Real term : terms) CHECK(term == Real(0));
+
+    env.reset();
+    CHECK(!env.done());
+    env.step(actions.data(), Env2D::actionDim());
+    CHECK(!env.done());
 }
 
 // ---------------------------------------------------------------- episodes

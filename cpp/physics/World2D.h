@@ -129,6 +129,7 @@ private:
     void prepareContacts(Real dt);
     void warmStart();
     void solveVelocities(Real dt);
+    void applySpeculativeRestitution();
     void solvePositions();
     void solveMouseSpring(Real dt);
     void storeImpulses();

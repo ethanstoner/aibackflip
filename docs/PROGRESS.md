@@ -1532,8 +1532,9 @@ With the instrument trustworthy — worst rebuilt-vs-reported gap 9.6e−6 on
 | forward roll | 0.183 | 0.486 rad (28°) | 0.4–0.6, at 0.0001 |
 | jump | 0.033 | 0.502 rad (29°) | 0.2–0.4, at 0.0025 |
 
-**It is not the motors.** Every joint on every clip reaches far more than its
-reference ever asks for:
+**It is not the motors.** Nearly every joint reaches far more than its reference
+ever asks for. The exceptions are the shoulders on the backflip (0.8 and 1.2
+times) and the jump (1.0 and 1.3 times):
 
 | motion | joint | clip demands | figure reached |
 |---|---|---|---|
@@ -1541,8 +1542,8 @@ reference ever asks for:
 | forward roll | knee_l | 5.8 rad/s | 59.8 rad/s |
 | jump | knee_r | 13.6 rad/s | 59.9 rad/s |
 
-The figure is not lagging a reference it cannot follow. It is moving two to ten
-times faster than the reference asks, in the wrong direction or at the wrong
+The figure is not lagging a reference it cannot follow. Its legs are moving three to
+ten times faster than the reference asks, in the wrong direction or at the wrong
 moment. The "physically untrackable clip" hypothesis is dead in its rate form,
 which is the form the earlier bandwidth work made plausible.
 

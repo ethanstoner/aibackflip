@@ -26,6 +26,7 @@ checkpoints/*.json
 !checkpoints/imit_roll_best.pt
 !checkpoints/imit_jump_v2_best.pt
 !checkpoints/robust_v1_best.pt
+!checkpoints/stand_v1_best.pt
 # M11's falloff experiment. The control is deliberately absent: it reproduces
 # imit_backflip_best measurement for measurement, so committing it would ship
 # 2.2 MB to say the same thing twice.

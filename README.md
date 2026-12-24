@@ -5,7 +5,7 @@ written from scratch. No physics library, no animation playback, no scripted tra
 neural network outputs twelve motor targets at 60 Hz and a hand-written constraint solver does
 the rest.
 
-![C++20](https://img.shields.io/badge/C%2B%2B-20-blue) ![tests](https://img.shields.io/badge/tests-313%20passing-brightgreen) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
+![C++20](https://img.shields.io/badge/C%2B%2B-20-blue) ![tests](https://img.shields.io/badge/tests-318%20passing-brightgreen) ![license](https://img.shields.io/badge/license-MIT-lightgrey)
 
 ![a learned backflip](docs/media/backflip.gif)
 
@@ -17,7 +17,7 @@ the rest.
   Training against shoves lifts completion at 400 N·s from 12% to 44% over 96 episodes.
 - **Physics verified numerically, not by eye**: 1.77 mm worst-case joint drift on a five-link
   chain yanked for 6 s, and energy that only ever decreases (-16% at 60 s, never a gain).
-- **313 tests** (216 C++, 97 Python) and two dependencies (GLFW for the
+- **318 tests** (218 C++, 100 Python) and two dependencies (GLFW for the
   window, PyTorch for autograd).
 
 **C++20 · Python · PyTorch · OpenGL 3.3 · CMake · UDP**
@@ -123,15 +123,15 @@ Design rationale: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Wire format:
   reward from an independently dumped table (2 steps out of 2,880).
 - **Cut mean joint tracking error 28%** (0.475 to 0.340 rad) by retraining with a gentler pose
   falloff, with the flip unchanged at 100% and +356°.
-- **Tested the stack with 313 cases** (216 C++, 97 Python) and re-ran every README number
+- **Tested the stack with 318 cases** (218 C++, 100 Python) and re-ran every README number
   against its pinned command, which corrected three claims.
 
 ---
 
 ## Results
 
-Every number here comes from a command in this repository run against a checkpoint committed
-alongside it.
+Every number in this table comes from a command in this repository run against a checkpoint
+committed alongside it.
 
 | behaviour | result | reproduce with |
 |---|---|---|
@@ -178,14 +178,16 @@ the undisturbed one is the flip at the top because it is the better flip.
 ![training progression](docs/media/progression.gif)
 
 Four checkpoints from one training run attempting the same reference motion: 120 updates, 720,
-960 and 2,880. The stages were chosen by measurement rather than even spacing. Every snapshot
-in the run, measured with `flight_test.py --magnitudes 0 --episodes 12` (the last batch of
-environments can overshoot, so each row is 12 to 16 episodes):
+960 and 2,880. The stages were chosen by measurement rather than even spacing. The run saved 24
+snapshots; these ten were measured with `flight_test.py --magnitudes 0 --episodes 12` (the last
+batch of environments can overshoot, so each row is 12 to 16 episodes). The snapshots are too
+large to commit, so this table is the one result here that needs a training run to reproduce:
 
 | updates | flips completed | rotation | peak height | airborne |
 |---|---|---|---|---|
 | 120 | 0% | 89° | 1.12x | 0.33 s |
 | 480 | 0% | 191° | 1.23x | 0.39 s |
+| 720 | 0% | 207° | 1.15x | 0.38 s |
 | 840 | 8% | 260° | 1.20x | 0.50 s |
 | 960 | 33% | 226° | 1.34x | 0.45 s |
 | 1,080 | 94% | 342° | 1.65x | 0.70 s |
@@ -195,7 +197,8 @@ environments can overshoot, so each row is 12 to 16 episodes):
 | 2,880 | 100% | 358° | 1.61x | 0.74 s |
 
 The curve is not monotonic. Update 1,080 already lands 94% and update 1,440 falls back to 42%
-before recovering. That row is in bold rather than omitted: picking only the improving snapshots
+before recovering; the snapshots between 1,560 and 2,040 sit at 67% to 94%, and every one from
+2,280 on is at 100%. The 1,440 row is in bold rather than omitted: picking only the improving snapshots
 would make a cleaner story and a false one. Rotation and airborne time move together because a
 flip is won or lost at takeoff; the angular momentum is fixed the moment the feet leave the
 ground.
@@ -206,8 +209,9 @@ ground.
   in this figure at all. A 3D engine was built and trained to stand, then removed: the acrobatics
   did not land in the time available, and a half-finished second engine was worth less than a
   finished first one. That work and why it was cut is in `docs/PROGRESS.md` and the git history.
-- **Tracking is loose on the acrobatic motions (M11, in progress).** It is not the motors: every
-  joint reaches two to ten times the peak rate its reference asks for. It is the pose falloff,
+- **Tracking is loose on the acrobatic motions (M11, in progress).** It is not the motors: on
+  the backflip ten of the twelve joints reach three to nine times the peak rate their reference
+  asks for (the shoulders reach 0.8 and 1.2 times). It is the pose falloff,
   which saturates mid-clip, where `pose_match` reads 1e-4 to 3e-3 and the exponential has about
   2000x less gradient than a healthy one. Retraining the backflip at a falloff of 0.25 instead of
   2.0 cuts mean joint error from 0.475 rad to 0.340 (27° to 19°) at no measurable cost to the
@@ -240,8 +244,8 @@ python -m venv --system-site-packages venv
 Watch the trained backflip, or re-render the GIFs:
 
 ```powershell
-.\scripts\evaluate.ps1 -Model checkpoints\imit_backflip_best.pt `
-                       -EnvConfig configs\env2d_backflip_capture.json
+.\scripts\watch.ps1 -Model checkpoints\imit_backflip_best.pt `
+                    -EnvConfig configs\env2d_backflip_capture.json
 .\scripts\showcase.ps1 -Only results
 ```
 
@@ -252,7 +256,8 @@ reward terms, resets and the policy, which together are roughly three quarters o
 
 ```powershell
 .\scripts\train.ps1 -Config configs\ppo_imitate_fast.json `
-                    -EnvConfig configs\env2d_backflip.json -Name backflip -Envs 64
+                    -EnvConfig configs\env2d_backflip.json -Name backflip -Envs 64 `
+                    -Steps 12000000
 ```
 
 ---
@@ -260,7 +265,7 @@ reward terms, resets and the policy, which together are roughly three quarters o
 ## Testing
 
 ```powershell
-.\scripts\test.ps1                  # builds, then 216 C++ cases and 97 Python cases
+.\scripts\test.ps1                  # builds, then 218 C++ cases and 100 Python cases
 ```
 
 The C++ suite asserts physics numerically: impulse responses against closed-form results, joint
@@ -306,7 +311,7 @@ than re-read.
 lay on its back performing squat-shaped leg motions, because joint angles are root-relative. The
 jump policy rose onto its toes and never left the ground. Raising a weight was the tempting fix
 both times and adding a termination was the one that worked; for the jump a single threshold
-moved peak height from 1.069 to 1.368. A related trap: an exponential tracking reward tuned to
+moved peak height from 1.03x rest to 1.27x. A related trap: an exponential tracking reward tuned to
 the wrong scale has no gradient where it saturates, so a dead term still appears in the config,
 the logs and the total while contributing nothing.
 

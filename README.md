@@ -17,10 +17,12 @@ the rest.
   Training against shoves lifts completion at 400 N·s from 12% to 44% over 96 episodes.
 - **Physics verified numerically, not by eye**: 1.77 mm worst-case joint drift on a five-link
   chain yanked for 6 s, and energy that only ever decreases (-16% at 60 s, never a gain).
-- **12,317 lines of C++ and 4,375 of Python, 313 tests**, two dependencies (GLFW for the
+- **313 tests** (216 C++, 97 Python) and two dependencies (GLFW for the
   window, PyTorch for autograd).
 
 **C++20 · Python · PyTorch · OpenGL 3.3 · CMake · UDP**
+
+Built with AI assistance.
 
 ---
 

@@ -21,7 +21,7 @@ MAGIC = 0x46424941  # b"AIBF" read as a little-endian uint32
 VERSION = 1
 
 # Largest datagram either side will send or accept. Matches kMaxPacketBytes.
-MAX_PACKET_BYTES = 60000
+MAX_PACKET_BYTES = 65507
 
 _HEADER = struct.Struct("<IHHII")  # magic, version, type, session, step
 HEADER_BYTES = _HEADER.size

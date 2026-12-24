@@ -73,9 +73,9 @@ Training and playback step the identical simulation, so what you watch is what y
 
 ### Batched UDP, explicit serialization
 
-A single datagram carries every environment's observation. At 32 envs and a 186-dimensional
-3D observation that is roughly 26 KB, comfortably inside the 65507-byte UDP payload limit,
-and it costs one round trip per control step instead of 32.
+A single datagram carries every environment's observation. At 64 envs and a 111-dimensional
+observation that is about 33 KB, or 62 KB if every episode ends at once, inside the 65507-byte
+UDP payload limit, and it costs one round trip per control step instead of 64.
 
 Serialization is explicit little-endian `putF32`/`getF32` on both sides. Nothing memcpys a
 struct across the boundary, so C++ padding rules and `numpy` dtype alignment cannot silently
@@ -113,7 +113,7 @@ from the start, not retrofitted when training stalls.
 | Path | Contents |
 |---|---|
 | `cpp/core/` | `Math.h`, `Rng.h`, `Test.h/.cpp`, JSON + config loading |
-| `cpp/engine/` | window, GL loader, 2D and 3D renderers, camera, input, debug draw |
+| `cpp/engine/` | window, GL loader, 2D renderer, camera, input, debug draw |
 | `cpp/physics/` | rigid bodies, collision, joints, sequential-impulse solver, worlds |
 | `cpp/humanoid/` | body construction, observation assembly, reward terms |
 | `cpp/env/` | episodic environment wrapper and the parallel batch |

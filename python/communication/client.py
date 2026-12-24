@@ -194,8 +194,11 @@ class EnvClient:
                 except OSError as exc:
                     # On Windows a UDP send to a port with no listener makes the
                     # *next* recv fail with WSAECONNRESET. That means "not
-                    # listening yet", so retry rather than give up.
+                    # listening yet", so retry rather than give up. The failure is
+                    # immediate, so sit out the rest of this attempt: without
+                    # that, every retry is spent within a few milliseconds.
                     last_problem = f"socket error: {exc}"
+                    time.sleep(max(0.0, deadline - time.monotonic()))
                     break
 
                 self.stats["packets_received"] += 1

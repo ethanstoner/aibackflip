@@ -25,10 +25,10 @@ namespace aibf::net {
 constexpr uint32_t kMagic = 0x46424941u;
 constexpr uint16_t kVersion = 1;
 
-// Largest datagram either side will send or accept. A 32-environment 3D
-// observation is roughly 26 KB, comfortably inside the 65507-byte UDP payload
-// limit; this cap keeps a corrupt length field from allocating wildly.
-constexpr size_t kMaxPacketBytes = 60000;
+// Largest datagram either side will send or accept: the UDP payload limit. A STATE
+// for 64 environments needs 61,912 bytes when every episode ends on the same step.
+// The cap also keeps a corrupt length field from allocating wildly.
+constexpr size_t kMaxPacketBytes = 65507;
 
 enum class MessageType : uint16_t {
     Hello = 1,   // python -> c++  : request a spec, declare the environment count

@@ -19,8 +19,9 @@ against packets written by `aibf_fixture`.
   platform either side runs on.
 - **Decoders validate everything.** A UDP socket accepts datagrams from anywhere. Every length
   is checked against the remaining buffer before it is used to size anything.
-- **Maximum datagram: 60000 bytes.** Inside the 65507-byte UDP payload limit with room to
-  spare. At 32 environments and a 111-dimensional observation a STATE packet is about 15 KB.
+- **Maximum datagram: 65507 bytes**, the most a UDP packet can carry. With 64 environments and a
+  111-dimensional observation a STATE packet is 33,496 bytes, or 61,912 if every environment
+  ends on the same step. Above 67 environments that worst case no longer fits.
 
 ## Header: 16 bytes, on every message
 

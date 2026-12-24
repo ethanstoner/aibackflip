@@ -6,6 +6,9 @@ or a data structure; this drives the actual simulator over an actual socket.
 
 from __future__ import annotations
 
+import json
+import subprocess
+import threading
 import time
 
 import numpy as np
@@ -224,6 +227,24 @@ def test_a_truncated_episode_ends_at_the_time_limit_still_standing(deterministic
         assert saw_truncation
 
 
+def test_sixty_four_environments_can_all_end_on_the_same_step(server_factory, tmp_path):
+    # Every environment that ends adds its final observation, so this is the
+    # largest STATE packet the documented training setup can produce. It used to
+    # pass the size limit, and the server refused the step and ended the run.
+    path = tmp_path / "together.json"
+    noise = ("root_angle", "root_height", "joint_angle", "linear_velocity", "angular_velocity")
+    path.write_text(json.dumps({"max_episode_steps": 20, "reset_noise": dict.fromkeys(noise, 0.0)}))
+    running = server_factory(num_envs=64, config_path=path)
+
+    with EnvClient("127.0.0.1", running.port) as client:
+        client.connect(num_envs=64)
+        client.reset()
+        for _ in range(20):
+            state = client.step_batch(np.zeros((64, 12), dtype=np.float32))
+    assert state.truncated.all()
+    assert state.final_observations.shape == (64, 111)
+
+
 def test_reset_noise_is_on_by_default(server):
     """Episodes must not all start from the same state.
 
@@ -336,6 +357,30 @@ def test_an_absent_server_raises_promptly_instead_of_hanging(unused_port):
     # A training run must not wedge because the simulator was not started.
     assert time.monotonic() - started < 5.0
     client.close()
+
+
+def test_connect_waits_for_a_server_that_starts_late(env_binary, unused_port):
+    # On Windows a send to a port nobody has bound yet makes the next receive
+    # fail at once rather than time out. Retrying immediately used up all forty
+    # attempts in milliseconds, so a simulator slow to start read as missing.
+    started: list[subprocess.Popen] = []
+
+    def launch() -> None:
+        started.append(subprocess.Popen(
+            [str(env_binary), "--headless", "--quiet", "--port", str(unused_port)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        ))
+
+    timer = threading.Timer(1.0, launch)
+    timer.start()
+    try:
+        with EnvClient("127.0.0.1", unused_port, timeout=0.25, retries=40) as client:
+            assert client.connect(num_envs=2).num_envs == 2
+    finally:
+        timer.join()
+        for process in started:
+            process.kill()
+            process.wait(timeout=5)
 
 
 def test_a_restarted_server_is_detected_rather_than_silently_followed(server_factory):
